@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sloan Spring Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool, calm and dense like a student timetable app
+   IDEA a NUSMods-style weekly timetable: days as rows, hours across, coloured course blocks
+   PICTURE the live timetable itself, full width at the top, clashes striped red
+   COLOUR white ground, ink, MIT cardinal accent, pastel block palette; night is the same in charcoal
+   TYPE Inter throughout, heavy weights for numbers
+   LAYOUT laptop: timetable + my courses left, scrollable course browser right; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16171a);--ink:light-dark(#1d1f23,#e9eaee);--mut:light-dark(#646a73,#9aa0aa);--line:light-dark(#e3e5e9,#2c2f35);--soft:light-dark(#f5f6f8,#1e2024);--acc:light-dark(#a31f34,#ff6b7f);--accbg:light-dark(#fbeef0,#3a1d23);--bad:light-dark(#d92d20,#ff7066);--badbg:light-dark(#fdecea,#3d1c1a);--ok:light-dark(#18794e,#4cc38a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px max(2vw,16px);border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:20}
+.brand{font-weight:800;font-size:19px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.brand b{background:var(--acc);color:#fff;border-radius:6px;padding:1px 7px;font-size:15px}
+.term{color:var(--mut);font-size:14px}
+.navr{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:none;padding:7px 12px;font-size:14px;min-height:36px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff;font-weight:600}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 12px;font-size:14px;min-height:36px}
+.btn:hover{background:var(--soft)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;padding:16px max(2vw,16px) 40px;align-items:start}
+@media(max-width:1100px){main{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:17px;margin:0;letter-spacing:-.01em}
+/* timetable */
+.tt-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.tt{min-width:860px;display:grid;grid-template-columns:52px minmax(0,1fr)}
+.hrs{grid-column:2;display:grid;grid-template-columns:repeat(14,1fr);border-bottom:1px solid var(--line);font-size:12px;color:var(--mut)}
+.hrs span{padding:6px 4px}
+.day{display:contents}
+.dl{display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:var(--mut);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.row{position:relative;border-bottom:1px solid var(--line);background:repeating-linear-gradient(90deg,transparent 0 calc(100%/14 - 1px),var(--line) calc(100%/14 - 1px) calc(100%/14))}
+.day:last-child>*{border-bottom:0}
+.blk{position:absolute;padding:4px 6px;border-radius:6px;font-size:12px;line-height:1.25;overflow:hidden;border:0;text-align:left;border-left:3px solid currentColor}
+.blk b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blk .t{opacity:.85;white-space:nowrap}
+.blk .h{font-size:10.5px;font-weight:700;border-radius:3px;padding:0 3px;background:color-mix(in srgb,currentColor 18%,transparent)}
+.blk.clash{outline:2px solid var(--bad);outline-offset:-2px;background-image:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--bad) 18%,transparent) 6px 12px)}
+.blk.ghost{background:transparent!important;border:2px dashed currentColor;opacity:.85}
+.blk.ghost:hover{opacity:1;background:color-mix(in srgb,currentColor 12%,transparent)!important}
+.blk.sel{box-shadow:0 0 0 2px var(--ink)}
+.c0{background:light-dark(#ffe1d6,#4a2a20);color:light-dark(#9a3412,#ffb59c)}
+.c1{background:light-dark(#dbeafe,#1e2f4d);color:light-dark(#1d4ed8,#9cc2ff)}
+.c2{background:light-dark(#dcfce7,#183a26);color:light-dark(#15803d,#86e0a8)}
+.c3{background:light-dark(#f3e8ff,#33224a);color:light-dark(#7e22ce,#d3adff)}
+.c4{background:light-dark(#fef3c7,#40351a);color:light-dark(#a16207,#f5d27a)}
+.c5{background:light-dark(#ccfbf1,#173a36);color:light-dark(#0f766e,#7fe0d2)}
+.c6{background:light-dark(#fce7f3,#46213a);color:light-dark(#be185d,#ffa8d4)}
+.c7{background:light-dark(#e0e7ff,#262a4d);color:light-dark(#4338ca,#b3bcff)}
+.hint{font-size:13px;color:var(--mut);margin:8px 2px 0}
+/* stats */
+.stats{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;margin-top:16px}
+@media(max-width:640px){.stats{grid-template-columns:minmax(0,1fr)}}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.big{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.big small{font-size:15px;font-weight:600;color:var(--mut);letter-spacing:0;margin-left:4px}
+.sub{font-size:13px;color:var(--mut);margin-top:8px}
+.sub div{display:flex;justify-content:space-between;gap:8px}
+.cert{display:grid;grid-template-columns:minmax(0,13.5em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:14px;padding:4px 0}
+.bar{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:5px}
+.num{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cl{font-size:12px;color:var(--mut);grid-column:1/-1;margin-top:-4px}
+.alert{border:1px solid var(--bad);background:var(--badbg);color:var(--bad);border-radius:10px;padding:10px 14px;margin-top:16px;font-size:14px}
+.alert b{display:block;margin-bottom:2px}
+/* my courses */
+.mine{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.mc{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:4px 10px}
+.sw{width:14px;height:14px;border-radius:4px;margin-top:3px;border:0;padding:0}
+.mc h3{margin:0;font-size:15px}
+.mc .nm{font-size:13.5px;grid-column:2/-1}
+.mc .meta{grid-column:2/-1;font-size:12.5px;color:var(--mut)}
+.mc label{grid-column:2/-1;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mut)}
+.mc select{flex:1;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);min-height:34px}
+.x{border:0;background:none;color:var(--mut);font-size:20px;line-height:1;padding:0 4px;height:28px}
+.x:hover{color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:11.5px;padding:1px 7px;border-radius:99px;background:var(--accbg);color:var(--acc);font-weight:600;white-space:nowrap}
+.tag{font-size:11.5px;padding:1px 6px;border-radius:4px;background:var(--soft);color:var(--mut);font-weight:600;white-space:nowrap}
+.tag.bad{background:var(--badbg);color:var(--bad)}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:18px;color:var(--mut);font-size:14px;margin-top:16px}
+/* browser */
+aside{border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;position:sticky;top:70px;max-height:calc(100vh - 86px)}
+@media(max-width:1100px){aside{position:static;max-height:none}aside .list{max-height:70vh}}
+.ah{padding:14px 14px 10px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+.search{width:100%;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
+.fl{display:flex;gap:8px;flex-wrap:wrap}
+.fl select{flex:1 1 140px;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);min-height:34px}
+.ck{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.count{font-size:12.5px;color:var(--mut)}
+.list{overflow-y:auto;flex:1}
+.it{border-bottom:1px solid var(--line);padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}
+.it:hover{background:var(--soft)}
+.it.on{background:var(--accbg)}
+.it .top{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.it .code{font-weight:700;font-size:14px}
+.it .ttl{font-size:13.5px;grid-column:1}
+.it .when{font-size:12.5px;color:var(--mut);grid-column:1}
+.it .chips{grid-column:1}
+.add{grid-row:1/span 3;grid-column:2;align-self:center;border:1px solid var(--acc);color:var(--acc);background:var(--bg);border-radius:8px;font-weight:700;font-size:13px;padding:6px 10px;min-height:34px;white-space:nowrap}
+.add:hover{background:var(--accbg)}
+.it.on .add{background:var(--acc);color:#fff}
+details.secs{grid-column:1/-1;font-size:12.5px;color:var(--mut)}
+details.secs summary{cursor:pointer;width:max-content}
+details.secs table{border-collapse:collapse;margin-top:4px;width:100%}
+details.secs td{padding:3px 6px 3px 0;vertical-align:top;border-top:1px solid var(--line)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+.toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<nav>
+  <div class="brand"><b>15</b> Sloan Planner</div>
+  <span class="term">Spring 2027 · course bidding</span>
+  <div class="navr">
+    <div class="seg" id="view" role="group" aria-label="Which half to show">
+      <button data-v="all" aria-pressed="true">Whole term</button><button data-v="H3" aria-pressed="false">H3</button><button data-v="H4" aria-pressed="false">H4</button>
+    </div>
+    <button class="btn" id="copy">Copy list</button>
+    <button class="btn" id="clear">Clear all</button>
+  </div>
+</nav>
+<main>
+  <section>
+    <div class="tt-wrap"><div class="tt" id="tt"></div></div>
+    <p class="hint">Click a block to see its other sections as dashed outlines, then click one to switch. H3 and H4 classes at the same time don't clash.</p>
+    <div id="alerts"></div>
+    <div class="stats">
+      <div class="card"><h2>Total units</h2><div class="big" id="tot">0</div><div class="sub" id="split"></div></div>
+      <div class="card"><h2>Units toward each certificate</h2><div id="certs"></div></div>
+    </div>
+    <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:24px"><h2>My courses</h2><span class="count" id="mcount"></span></div>
+    <div id="mine"></div>
+  </section>
+  <aside>
+    <div class="ah">
+      <input class="search" id="q" type="search" placeholder="Search by number, name or faculty" autocomplete="off">
+      <div class="fl">
+        <select id="fc" aria-label="Certificate"><option value="">All certificates</option></select>
+        <select id="fh" aria-label="Half"><option value="">Any half</option><option value="full">Full term</option><option value="H3">H3</option><option value="H4">H4</option></select>
+        <select id="fd" aria-label="Day"><option value="">Any day</option><option value="0">Has Mon</option><option value="1">Has Tue</option><option value="2">Has Wed</option><option value="3">Has Thu</option><option value="4">Has Fri</option><option value="none">No set time</option></select>
+      </div>
+      <div class="fl" style="justify-content:space-between;align-items:center">
+        <label class="ck"><input type="checkbox" id="fit"> Only courses that fit my schedule</label>
+        <span class="count" id="count"></span>
+      </div>
+    </div>
+    <div class="list" id="list"></div>
+  </aside>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+{
+const C = /*DATA*/;
+const CERTS = ["Business Analytics","Digital Product Management","E & I","Enterprise Management","Finance","Healthcare","Sustainability"];
+const DAYS = ["Mon","Tue","Wed","Thu","Fri"], T0 = 480, T1 = 1320;
+const byNum = Object.fromEntries(C.map(c => [c.num, c]));
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const fmt = m => { const h = Math.floor(m/60), mi = m%60, h12 = (h+11)%12+1; return h12 + (mi ? ":" + String(mi).padStart(2,"0") : "") + (h<12?"am":"pm"); };
+const units = s => typeof s.units === "number" ? s.units : 0;
+const halfLabel = h => h || "Full term";
+
+let S = { picks: [], view: "all" };
+try { const v = JSON.parse(localStorage.getItem("sloanPlanner") || "null"); if (v && Array.isArray(v.picks)) S = { picks: v.picks.filter(p => byNum[p.num]), view: v.view || "all" }; } catch (e) {}
+const save = () => { try { localStorage.setItem("sloanPlanner", JSON.stringify(S)); } catch (e) {} };
+let picking = null; // {num, kind}
+
+const lecOf = c => c.lecs;
+const recOpts = (c, lec) => {
+  const paired = c.recs.filter(r => r.sec === lec + "-rec");
+  if (paired.length) return paired;
+  return c.recs.filter(r => !c.lecs.some(l => r.sec === l.sec + "-rec"));
+};
+const secsOf = p => { const c = byNum[p.num]; const out = [{ kind: "lec", s: c.lecs.find(l => l.sec === p.lec) || c.lecs[0] }]; const r = recOpts(c, p.lec).find(x => x.sec === p.rec); if (r) out.push({ kind: "rec", s: r }); return out; };
+const halvesMeet = (a, b) => !a || !b || a === b;
+const timesClash = (a, b) => a.d === b.d && a.s < b.e && b.s < a.e;
+const secClash = (x, y) => halvesMeet(x.half, y.half) && x.times.some(t => y.times.some(u => timesClash(t, u)));
+const others = num => S.picks.filter(p => p.num !== num).flatMap(p => secsOf(p).map(o => ({ ...o, num: p.num })));
+const bestDefault = c => {
+  const oth = others(c.num);
+  const opts = c.lecs.map(l => { const rs = recOpts(c, l.sec); const r = rs.find(r => !oth.some(o => secClash(r, o.s))) || rs[0]; return { lec: l.sec, rec: r ? r.sec : null, bad: [l, r].filter(Boolean).some(s => oth.some(o => secClash(s, o.s))) }; });
+  return opts.find(o => !o.bad) || opts[0];
+};
+const fits = c => !bestDefault(c).bad;
+const color = () => { const used = new Set(S.picks.map(p => p.color)); for (let i = 0; i < 8; i++) if (!used.has(i)) return i; return S.picks.length % 8; };
+const shortTimes = s => s.times.length ? s.raw : "No set time";
+
+function addCourse(num) {
+  if (S.picks.some(p => p.num === num)) { S.picks = S.picks.filter(p => p.num !== num); toast(num + " removed"); }
+  else { const d = bestDefault(byNum[num]); S.picks.push({ num, lec: d.lec, rec: d.rec, color: color() }); toast(num + " added" + (d.bad ? " (clashes)" : "")); }
+  picking = null; render();
+}
+function setSec(num, kind, sec) {
+  const p = S.picks.find(p => p.num === num); if (!p) return;
+  if (kind === "lec") { p.lec = sec; const rs = recOpts(byNum[num], sec); if (!rs.some(r => r.sec === p.rec)) p.rec = rs[0] ? rs[0].sec : null; }
+  else p.rec = sec;
+  picking = null; render();
+}
+
+function renderTT() {
+  const inView = h => S.view === "all" || !h || h === S.view;
+  const blocks = [];
+  S.picks.forEach(p => {
+    const mine = secsOf(p), oth = others(p.num);
+    mine.forEach(({ kind, s }) => {
+      if (!inView(s.half)) return;
+      s.times.forEach(t => {
+        const clash = oth.some(o => halvesMeet(s.half, o.s.half) && o.s.times.some(u => timesClash(t, u)));
+        blocks.push({ p, kind, s, t, clash, ghost: false });
+      });
+    });
+    if (picking && picking.num === p.num) {
+      const c = byNum[p.num], cur = mine.find(m => m.kind === picking.kind);
+      const opts = picking.kind === "lec" ? c.lecs : recOpts(c, p.lec);
+      opts.filter(o => !cur || o.sec !== cur.s.sec).forEach(s => { if (inView(s.half)) s.times.forEach(t => blocks.push({ p, kind: picking.kind, s, t, ghost: true })); });
+    }
+  });
+  let h = `<div></div><div class="hrs">${Array.from({ length: 14 }, (_, i) => `<span>${fmt(T0 + i * 60)}</span>`).join("")}</div>`;
+  DAYS.forEach((dn, d) => {
+    const bs = blocks.filter(b => b.t.d === d).sort((a, b) => a.t.s - b.t.s || a.ghost - b.ghost);
+    const lanes = [];
+    bs.forEach(b => { let i = lanes.findIndex(e => e <= b.t.s); if (i < 0) { i = lanes.length; lanes.push(0); } lanes[i] = b.t.e; b.lane = i; });
+    const LH = 62, n = Math.max(1, lanes.length);
+    h += `<div class="day"><div class="dl">${dn}</div><div class="row" style="height:${n * LH + 6}px">` + bs.map(b => {
+      const l = (b.t.s - T0) / (T1 - T0) * 100, w = (b.t.e - b.t.s) / (T1 - T0) * 100;
+      const sel = picking && picking.num === b.p.num && picking.kind === b.kind && !b.ghost;
+      const lab = b.kind === "rec" ? (b.s.sec === "lab" ? "Lab" : "Rec") : "Sec";
+      return `<button class="blk c${b.p.color}${b.clash ? " clash" : ""}${b.ghost ? " ghost" : ""}${sel ? " sel" : ""}" style="left:calc(${l}% + 2px);width:calc(${w}% - 4px);top:${b.lane * LH + 3}px;height:${LH - 4}px" data-num="${esc(b.p.num)}" data-kind="${b.kind}" data-sec="${esc(b.s.sec)}" data-ghost="${b.ghost ? 1 : ""}" title="${esc(b.s.name + " · " + b.s.raw + (b.s.fac ? " · " + b.s.fac : ""))}"><b>${esc(b.p.num)} ${esc(b.s.sec === "000" ? "" : b.s.sec)}</b><span class="t">${fmt(b.t.s)}–${fmt(b.t.e)}</span> ${b.s.half ? `<span class="h">${b.s.half}</span>` : ""}${b.ghost ? " <span class='h'>switch</span>" : (b.kind === "rec" ? ` <span class="h">${lab}</span>` : "")}</button>`;
+    }).join("") + `</div></div>`;
+  });
+  $("tt").innerHTML = h;
+}
+
+function renderStats() {
+  let tot = 0, full = 0, h3 = 0, h4 = 0; const arr = [], cert = Object.fromEntries(CERTS.map(c => [c, { u: 0, list: [] }]));
+  S.picks.forEach(p => {
+    const s = secsOf(p)[0].s, u = units(s); tot += u;
+    if (s.half === "H3") h3 += u; else if (s.half === "H4") h4 += u; else full += u;
+    if (s.units === "arr") arr.push(p.num);
+    s.certs.forEach(c => { cert[c].u += u; cert[c].list.push(p.num); });
+  });
+  $("tot").innerHTML = `${tot}<small>units</small>`;
+  $("split").innerHTML = `<div><span>Full term</span><b>${full}</b></div><div><span>H3 (first half)</span><b>${h3}</b></div><div><span>H4 (second half)</span><b>${h4}</b></div>` + (arr.length ? `<div style="color:var(--bad);margin-top:6px">Units "arranged" for ${esc(arr.join(", "))}, not counted</div>` : "");
+  const mx = Math.max(12, ...Object.values(cert).map(c => c.u));
+  $("certs").innerHTML = CERTS.map(c => `<div class="cert"><span>${esc(c)}</span><div class="bar"><i style="width:${cert[c].u / mx * 100}%"></i></div><span class="num">${cert[c].u}</span>${cert[c].list.length ? `<span class="cl">${esc(cert[c].list.join(", "))}</span>` : ""}</div>`).join("") + `<p class="hint" style="margin:6px 0 0">A course tagged for several certificates counts toward each of them.</p>`;
+  const clashes = []; const ps = S.picks;
+  for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
+    const a = secsOf(ps[i]), b = secsOf(ps[j]);
+    a.forEach(x => b.forEach(y => { if (secClash(x.s, y.s)) clashes.push(`${ps[i].num} ${x.s.sec} (${x.s.raw}) and ${ps[j].num} ${y.s.sec} (${y.s.raw})`); }));
+  }
+  $("alerts").innerHTML = clashes.length ? `<div class="alert"><b>${clashes.length} clash${clashes.length > 1 ? "es" : ""}</b>${clashes.map(esc).join("<br>")}</div>` : "";
+}
+
+function renderMine() {
+  $("mcount").textContent = S.picks.length ? `${S.picks.length} course${S.picks.length > 1 ? "s" : ""}` : "";
+  if (!S.picks.length) { $("mine").innerHTML = `<div class="empty">No courses yet. Search or scroll the course list and press <b>Add</b>; they'll appear on the timetable above.</div>`; return; }
+  $("mine").innerHTML = `<div class="mine">` + S.picks.map(p => {
+    const c = byNum[p.num], [lec, rec] = secsOf(p).map(x => x.s), ro = recOpts(c, p.lec);
+    const optL = c.lecs.map(l => `<option value="${esc(l.sec)}"${l.sec === p.lec ? " selected" : ""}>${esc((l.sec === "000" ? "Only section" : l.sec) + " · " + shortTimes(l) + (l.half ? " · " + l.half : ""))}</option>`).join("");
+    const optR = ro.map(r => `<option value="${esc(r.sec)}"${rec && r.sec === rec.sec ? " selected" : ""}>${esc(r.sec + " · " + shortTimes(r))}</option>`).join("");
+    return `<div class="mc"><span class="sw c${p.color}" style="background:currentColor"></span><h3>${esc(c.num)}</h3><button class="x" data-rm="${esc(c.num)}" aria-label="Remove ${esc(c.num)}">×</button>
+      <div class="nm">${esc(lec.name)}</div>
+      <div class="meta">${lec.units === "NC" ? "No credit" : esc(lec.units) + " units"} · ${halfLabel(lec.half)}${lec.rest ? " · Rest. " + esc(lec.rest) : ""}${lec.fac ? " · " + esc(lec.fac) : ""}</div>
+      ${lec.certs.length ? `<div class="chips" style="grid-column:2/-1">${lec.certs.map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div>` : ""}
+      ${c.lecs.length > 1 ? `<label>Section <select data-num="${esc(c.num)}" data-kind="lec">${optL}</select></label>` : `<div class="meta">${esc(shortTimes(lec))}</div>`}
+      ${ro.length > 1 ? `<label>${rec && rec.sec === "lab" ? "Lab" : "Recitation"} <select data-num="${esc(c.num)}" data-kind="rec">${optR}</select></label>` : (rec ? `<div class="meta">${rec.sec === "lab" ? "Lab" : "Recitation"}: ${esc(shortTimes(rec))}</div>` : "")}
+    </div>`;
+  }).join("") + `</div>`;
+}
+
+function renderList() {
+  const q = $("q").value.trim().toLowerCase(), fc = $("fc").value, fh = $("fh").value, fd = $("fd").value, fo = $("fit").checked;
+  const res = C.filter(c => {
+    const L = c.lecs;
+    if (q && !(c.num.toLowerCase().includes(q) || c.num.replace(/^15\./, "").toLowerCase().startsWith(q) || L.some(l => l.name.toLowerCase().includes(q) || l.fac.toLowerCase().includes(q)))) return false;
+    if (fc && !L.some(l => l.certs.includes(fc))) return false;
+    if (fh && !L.some(l => fh === "full" ? !l.half : l.half === fh)) return false;
+    if (fd === "none" && L.some(l => l.times.length)) return false;
+    if (fd && fd !== "none" && !L.some(l => l.times.some(t => t.d === +fd))) return false;
+    if (fo && !S.picks.some(p => p.num === c.num) && !fits(c)) return false;
+    return true;
+  });
+  $("count").textContent = `${res.length} of ${C.length}`;
+  $("list").innerHTML = res.map(c => {
+    const l = c.lecs[0], on = S.picks.some(p => p.num === c.num), halves = [...new Set(c.lecs.map(x => x.half))];
+    const clash = !on && S.picks.length && !fits(c);
+    const when = c.lecs.length > 1 ? `${c.lecs.length} sections · ${esc(shortTimes(l))}…` : esc(shortTimes(l));
+    return `<div class="it${on ? " on" : ""}"><div class="top"><span class="code">${esc(c.num)}</span><span class="tag">${l.units === "NC" ? "NC" : esc(l.units) + " u"}</span>${halves.map(h => `<span class="tag">${halfLabel(h)}</span>`).join("")}${clash ? `<span class="tag bad">Clashes</span>` : ""}</div>
+      <div class="ttl">${esc(l.name)}</div><div class="when">${when}${l.fac ? " · " + esc(l.fac) : ""}</div>
+      ${l.certs.length ? `<div class="chips">${l.certs.map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div>` : ""}
+      <button class="add" data-add="${esc(c.num)}">${on ? "Added ✓" : "+ Add"}</button>
+      <details class="secs"><summary>Sections${l.rest ? " · Rest. " + esc(l.rest) : ""}</summary><table>${[...c.lecs, ...c.recs].map(s => `<tr><td><b>${esc(s.sec)}</b></td><td>${esc(shortTimes(s))}${s.half ? " · " + s.half : ""}</td><td>${esc(s.fac)}</td></tr>`).join("")}</table></details></div>`;
+  }).join("") || `<div class="empty" style="margin:14px">No courses match. Try clearing a filter.</div>`;
+}
+
+function render() {
+  document.querySelectorAll("#view button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.view));
+  renderTT(); renderStats(); renderMine(); renderList(); save();
+}
+let tt0;
+function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt0); tt0 = setTimeout(() => t.classList.remove("show"), 1600); }
+
+CERTS.forEach(c => $("fc").insertAdjacentHTML("beforeend", `<option>${esc(c)}</option>`));
+["q", "fc", "fh", "fd", "fit"].forEach(id => $(id).addEventListener("input", renderList));
+$("list").addEventListener("click", e => { const b = e.target.closest("[data-add]"); if (b) addCourse(b.dataset.add); });
+$("mine").addEventListener("click", e => { const b = e.target.closest("[data-rm]"); if (b) addCourse(b.dataset.rm); });
+$("mine").addEventListener("change", e => { const s = e.target.closest("select[data-num]"); if (s) setSec(s.dataset.num, s.dataset.kind, s.value); });
+$("tt").addEventListener("click", e => {
+  const b = e.target.closest(".blk");
+  if (!b) { if (picking) { picking = null; renderTT(); } return; }
+  if (b.dataset.ghost) return setSec(b.dataset.num, b.dataset.kind, b.dataset.sec);
+  const p = S.picks.find(p => p.num === b.dataset.num), c = byNum[b.dataset.num];
+  const nOpts = b.dataset.kind === "lec" ? c.lecs.length : recOpts(c, p.lec).length;
+  if (nOpts < 2) { toast(`${c.num} has only one ${b.dataset.kind === "lec" ? "section" : "recitation"}`); picking = null; }
+  else picking = picking && picking.num === p.num && picking.kind === b.dataset.kind ? null : { num: p.num, kind: b.dataset.kind };
+  renderTT();
+});
+$("view").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { S.view = b.dataset.v; render(); } });
+$("clear").addEventListener("click", e => {
+  if (!S.picks.length) return;
+  if (e.currentTarget.dataset.armed) { S.picks = []; picking = null; delete e.currentTarget.dataset.armed; e.currentTarget.textContent = "Clear all"; render(); }
+  else { e.currentTarget.dataset.armed = 1; e.currentTarget.textContent = "Click again to clear"; const t = e.currentTarget; setTimeout(() => { delete t.dataset.armed; t.textContent = "Clear all"; }, 3000); }
+});
+$("copy").addEventListener("click", async () => {
+  const lines = S.picks.map(p => { const [l, r] = secsOf(p).map(x => x.s); return `${p.num} ${l.sec} · ${l.name} · ${l.units} units · ${halfLabel(l.half)} · ${shortTimes(l)}${r ? ` · ${r.sec}: ${shortTimes(r)}` : ""}`; });
+  const tot = S.picks.reduce((a, p) => a + units(secsOf(p)[0].s), 0);
+  try { await navigator.clipboard.writeText(lines.join("\n") + `\nTotal: ${tot} units`); toast("Copied course list"); } catch (err) { toast("Copy was blocked by the browser"); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && picking) { picking = null; renderTT(); } });
+render();
+}
+</script>
+</body>
+</html>

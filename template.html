@@ -74,6 +74,15 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em}
 .bar i{display:block;height:100%;background:var(--acc);border-radius:5px}
 .num{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cl{font-size:12px;color:var(--mut);grid-column:1/-1;margin-top:-4px}
+.stats{align-items:start}
+details.card>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:28px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin:-4px 4px 0 auto}
+details.card[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+details.card>summary .sm{font-size:13px;color:var(--mut)}
+details.card[open]>summary .sm{display:none}
+details.card:not([open]):hover{background:var(--soft)}
+#certs{margin-top:8px}
 .alert{border:1px solid var(--bad);background:var(--badbg);color:var(--bad);border-radius:10px;padding:10px 14px;margin-top:16px;font-size:14px}
 .alert b{display:block;margin-bottom:2px}
 /* my courses */
@@ -141,7 +150,7 @@ details.secs td{padding:3px 6px 3px 0;vertical-align:top;border-top:1px solid va
     <div id="alerts"></div>
     <div class="stats">
       <div class="card"><h2>Total units</h2><div class="big" id="tot">0</div><div class="sub" id="split"></div></div>
-      <div class="card"><h2>Units toward each certificate</h2><div id="certs"></div></div>
+      <details class="card" id="certbox"><summary><h2>Units toward each certificate</h2><span class="sm" id="certsum"></span></summary><div id="certs"></div></details>
     </div>
     <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:24px"><h2>My courses</h2><span class="count" id="mcount"></span></div>
     <div id="mine"></div>
@@ -175,8 +184,8 @@ const fmt = m => { const h = Math.floor(m/60), mi = m%60, h12 = (h+11)%12+1; ret
 const units = s => typeof s.units === "number" ? s.units : 0;
 const halfLabel = h => h || "Full term";
 
-let S = { picks: [], view: "all" };
-try { const v = JSON.parse(localStorage.getItem("sloanPlanner") || "null"); if (v && Array.isArray(v.picks)) S = { picks: v.picks.filter(p => byNum[p.num]), view: v.view || "all" }; } catch (e) {}
+let S = { picks: [], view: "all", certOpen: false };
+try { const v = JSON.parse(localStorage.getItem("sloanPlanner") || "null"); if (v && Array.isArray(v.picks)) S = { picks: v.picks.filter(p => byNum[p.num]), view: v.view || "all", certOpen: !!v.certOpen }; } catch (e) {}
 const save = () => { try { localStorage.setItem("sloanPlanner", JSON.stringify(S)); } catch (e) {} };
 let picking = null; // {num, kind}
 
@@ -257,6 +266,8 @@ function renderStats() {
   $("tot").innerHTML = `${tot}<small>units</small>`;
   $("split").innerHTML = `<div><span>Full term</span><b>${full}</b></div><div><span>H3 (first half)</span><b>${h3}</b></div><div><span>H4 (second half)</span><b>${h4}</b></div>` + (arr.length ? `<div style="color:var(--bad);margin-top:6px">Units "arranged" for ${esc(arr.join(", "))}, not counted</div>` : "");
   const mx = Math.max(12, ...Object.values(cert).map(c => c.u));
+  const nz = CERTS.filter(c => cert[c].u).length;
+  $("certsum").textContent = nz ? `${nz} with units · show` : "Show";
   $("certs").innerHTML = CERTS.map(c => `<div class="cert"><span>${esc(c)}</span><div class="bar"><i style="width:${cert[c].u / mx * 100}%"></i></div><span class="num">${cert[c].u}</span>${cert[c].list.length ? `<span class="cl">${esc(cert[c].list.join(", "))}</span>` : ""}</div>`).join("") + `<p class="hint" style="margin:6px 0 0">A course tagged for several certificates counts toward each of them.</p>`;
   const clashes = []; const ps = S.picks;
   for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
@@ -315,6 +326,8 @@ function render() {
 let tt0;
 function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt0); tt0 = setTimeout(() => t.classList.remove("show"), 1600); }
 
+$("certbox").open = S.certOpen;
+$("certbox").addEventListener("toggle", () => { S.certOpen = $("certbox").open; save(); });
 CERTS.forEach(c => $("fc").insertAdjacentHTML("beforeend", `<option>${esc(c)}</option>`));
 ["q", "fc", "fh", "fd", "fit"].forEach(id => $(id).addEventListener("input", renderList));
 $("list").addEventListener("click", e => { const b = e.target.closest("[data-add]"); if (b) addCourse(b.dataset.add); });

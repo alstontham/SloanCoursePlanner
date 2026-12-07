@@ -62,13 +62,16 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em}
 .c7{background:light-dark(#e0e7ff,#262a4d);color:light-dark(#4338ca,#b3bcff)}
 .hint{font-size:13px;color:var(--mut);margin:8px 2px 0}
 /* stats */
-.stats{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;margin-top:16px}
-@media(max-width:640px){.stats{grid-template-columns:minmax(0,1fr)}}
+.stats{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:16px}
+.tot{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 40px}
+@media(min-width:700px){#certs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}#certs .hint{grid-column:1/-1}}
 .card{border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .big{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1}
 .big small{font-size:15px;font-weight:600;color:var(--mut);letter-spacing:0;margin-left:4px}
-.sub{font-size:13px;color:var(--mut);margin-top:8px}
-.sub div{display:flex;justify-content:space-between;gap:8px}
+.sub{display:flex;flex-wrap:wrap;gap:8px 32px;font-size:13px;color:var(--mut)}
+.sub div{display:flex;flex-direction:column}
+.sub b{font-size:22px;color:var(--ink);line-height:1.2;font-variant-numeric:tabular-nums}
+.sub .warn{flex-basis:100%;color:var(--bad)}
 .cert{display:grid;grid-template-columns:minmax(0,13.5em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:14px;padding:4px 0}
 .bar{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--acc);border-radius:5px}
@@ -149,7 +152,7 @@ details.secs td{padding:3px 6px 3px 0;vertical-align:top;border-top:1px solid va
     <p class="hint">Click a block to see its other sections as dashed outlines, then click one to switch. H3 and H4 classes at the same time don't clash.</p>
     <div id="alerts"></div>
     <div class="stats">
-      <div class="card"><h2>Total units</h2><div class="big" id="tot">0</div><div class="sub" id="split"></div></div>
+      <div class="card tot"><div><h2>Total units</h2><div class="big" id="tot">0</div></div><div class="sub" id="split"></div></div>
       <details class="card" id="certbox"><summary><h2>Units toward each certificate</h2><span class="sm" id="certsum"></span></summary><div id="certs"></div></details>
     </div>
     <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:24px"><h2>My courses</h2><span class="count" id="mcount"></span></div>
@@ -264,7 +267,7 @@ function renderStats() {
     s.certs.forEach(c => { cert[c].u += u; cert[c].list.push(p.num); });
   });
   $("tot").innerHTML = `${tot}<small>units</small>`;
-  $("split").innerHTML = `<div><span>Full term</span><b>${full}</b></div><div><span>H3 (first half)</span><b>${h3}</b></div><div><span>H4 (second half)</span><b>${h4}</b></div>` + (arr.length ? `<div style="color:var(--bad);margin-top:6px">Units "arranged" for ${esc(arr.join(", "))}, not counted</div>` : "");
+  $("split").innerHTML = `<div><span>Full term</span><b>${full}</b></div><div><span>H3 (first half)</span><b>${h3}</b></div><div><span>H4 (second half)</span><b>${h4}</b></div>` + (arr.length ? `<div class="warn">Units "arranged" for ${esc(arr.join(", "))}, not counted</div>` : "");
   const mx = Math.max(12, ...Object.values(cert).map(c => c.u));
   const nz = CERTS.filter(c => cert[c].u).length;
   $("certsum").textContent = nz ? `${nz} with units · show` : "Show";
